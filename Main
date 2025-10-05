@@ -1,0 +1,662 @@
+--========================================
+-- Services
+--========================================
+local Players = game:GetService("Players")
+local Lighting = game:GetService("Lighting") 
+
+local player = Players.LocalPlayer
+local char = player.Character or player.CharacterAdded:Wait()
+local hum = char:WaitForChild("Humanoid")
+local hrp = char:WaitForChild("HumanoidRootPart") 
+
+--========================================
+-- GUI Setup
+--========================================
+local gui = Instance.new("ScreenGui")
+gui.Name = "MainGui"
+gui.ResetOnSpawn = false
+gui.Parent = player:WaitForChild("PlayerGui") 
+
+local mainFrame = Instance.new("Frame")
+mainFrame.Size = UDim2.new(0, 160, 0, 170)
+mainFrame.Position = UDim2.new(1, -190, 0, 0) -- safe for mobile
+mainFrame.BackgroundTransparency = 0.3
+mainFrame.BackgroundColor3 = Color3.fromRGB(30,30,30)
+mainFrame.Parent = gui
+mainFrame.Visible = false 
+
+--========================================
+-- Helper: Categories
+--========================================
+local categories = {}
+local function addCategory(name)
+local frame = Instance.new("Frame")
+local corner = Instance.new("UICorner")
+corner.Parent = frame
+frame.Size = UDim2.new(1, -10, 1, -10)
+frame.Position = UDim2.new(0, 5, 0, 5)
+frame.BackgroundTransparency = 1
+frame.Visible = false
+frame.Parent = mainFrame
+table.insert(categories, {frame = frame, name = name})
+return frame
+end 
+
+--========================================
+-- Teleport Category
+--========================================
+local tpFrame = addCategory("Teleport") 
+
+local setBtn = Instance.new("TextButton")
+setBtn.Size = UDim2.new(1, 0, 0, 40)
+setBtn.Text = "Set TP"
+setBtn.BackgroundColor3 = Color3.fromRGB(0,170,255)
+setBtn.TextColor3 = Color3.new(1,1,1)
+setBtn.Parent = tpFrame 
+
+local hpLabel = Instance.new("TextLabel")
+hpLabel.Size = UDim2.new(1, 0, 0, 30)
+hpLabel.Position = UDim2.new(0,0,0,45)
+hpLabel.Text = "HP ≤ 20"
+hpLabel.BackgroundColor3 = Color3.fromRGB(50,50,50)
+hpLabel.TextColor3 = Color3.new(1,1,1)
+hpLabel.Parent = tpFrame 
+
+local minusHP = Instance.new("TextButton")
+minusHP.Size = UDim2.new(0.5,-2,0,30)
+minusHP.Position = UDim2.new(0,0,0,80)
+minusHP.Text = "-"
+minusHP.BackgroundColor3 = Color3.fromRGB(200,50,50)
+minusHP.TextColor3 = Color3.new(1,1,1)
+minusHP.Parent = tpFrame 
+
+local plusHP = Instance.new("TextButton")
+plusHP.Size = UDim2.new(0.5,-2,0,30)
+plusHP.Position = UDim2.new(0.5,2,0,80)
+plusHP.Text = "+"
+plusHP.BackgroundColor3 = Color3.fromRGB(50,200,50)
+plusHP.TextColor3 = Color3.new(1,1,1)
+plusHP.Parent = tpFrame 
+
+local tpNowBtn = Instance.new("TextButton")
+tpNowBtn.Size = UDim2.new(1,0,0,40)
+tpNowBtn.Position = UDim2.new(0,0,0,120)
+tpNowBtn.Text = "Teleport"
+tpNowBtn.BackgroundColor3 = Color3.fromRGB(255,100,100)
+tpNowBtn.TextColor3 = Color3.new(1,1,1)
+tpNowBtn.Parent = tpFrame 
+
+-- Logic
+local tpPosition = nil
+local highlightPart = nil
+local tpHealth = 20 
+
+local function createHighlight(pos)
+if highlightPart then highlightPart:Destroy() end
+local part = Instance.new("Part")
+part.Size = Vector3.new(0.5,0.5,0.5)
+part.Anchored = true
+part.CanCollide = false
+part.Position = pos
+part.Color = Color3.fromRGB(0,170,255)
+part.Material = Enum.Material.Neon
+part.Parent = workspace
+highlightPart = part
+end 
+
+setBtn.MouseButton1Click:Connect(function()
+tpPosition = hrp.Position
+createHighlight(tpPosition)
+end) 
+
+plusHP.MouseButton1Click:Connect(function()
+tpHealth = math.min(hum.MaxHealth, tpHealth + 5) -- ✅ fixed
+hpLabel.Text = "HP ≤ "..tpHealth
+end) 
+
+minusHP.MouseButton1Click:Connect(function()
+tpHealth = math.max(5, tpHealth - 5) -- ✅ fixed
+hpLabel.Text = "HP ≤ "..tpHealth
+end) 
+
+tpNowBtn.MouseButton1Click:Connect(function()
+if tpPosition then
+hrp.CFrame = CFrame.new(tpPosition + Vector3.new(0,1,0))
+end
+end) 
+
+hum.HealthChanged:Connect(function(newHP)
+if tpPosition and newHP <= tpHealth then
+hrp.CFrame = CFrame.new(tpPosition + Vector3.new(0,1,0))
+end
+end) 
+
+-- ========================================
+-- Mobility Category
+-- ========================================
+local mobilityFrame = addCategory("Mobility")
+local speedLabel = Instance.new("TextLabel")
+speedLabel.Size = UDim2.new(1,0,0,30)
+speedLabel.Text = "Speed: 16"
+speedLabel.BackgroundColor3 = Color3.fromRGB(40,40,40)
+speedLabel.TextColor3 = Color3.new(1,1,1)
+speedLabel.Parent = mobilityFrame 
+
+local minusSpeed = Instance.new("TextButton")
+minusSpeed.Size = UDim2.new(0.5,-2,0,30)
+minusSpeed.Position = UDim2.new(0,0,0,35)
+minusSpeed.Text = "-"
+minusSpeed.BackgroundColor3 = Color3.fromRGB(200,50,50)
+minusSpeed.TextColor3 = Color3.new(1,1,1)
+minusSpeed.Parent = mobilityFrame 
+
+local plusSpeed = Instance.new("TextButton")
+plusSpeed.Size = UDim2.new(0.5,-2,0,30)
+plusSpeed.Position = UDim2.new(0.5,2,0,35)
+plusSpeed.Text = "+"
+plusSpeed.BackgroundColor3 = Color3.fromRGB(50,200,50)
+plusSpeed.TextColor3 = Color3.new(1,1,1)
+plusSpeed.Parent = mobilityFrame 
+
+local sprintBtn = Instance.new("TextButton")
+sprintBtn.Size = UDim2.new(1,0,0,40)
+sprintBtn.Position = UDim2.new(0,0,0,75)
+sprintBtn.Text = "Sprint: OFF"
+sprintBtn.BackgroundColor3 = Color3.fromRGB(0,170,255)
+sprintBtn.TextColor3 = Color3.new(1,1,1)
+sprintBtn.Parent = mobilityFrame 
+
+local dashBtn = Instance.new("TextButton")
+dashBtn.Size = UDim2.new(1,0,0,40)
+dashBtn.Position = UDim2.new(0,0,0,120)
+dashBtn.Text = "Dash"
+dashBtn.BackgroundColor3 = Color3.fromRGB(255,170,0)
+dashBtn.TextColor3 = Color3.new(1,1,1)
+dashBtn.Parent = mobilityFrame 
+
+-- Mobility Logic
+local sprintSpeed = 16
+local normalSpeed = hum.WalkSpeed
+local sprintEnabled = false
+local isDashing = false
+plusSpeed.MouseButton1Click:Connect(function()
+sprintSpeed += 2
+speedLabel.Text = "Speed: "..sprintSpeed
+if sprintEnabled then hum.WalkSpeed = sprintSpeed end
+end)
+minusSpeed.MouseButton1Click:Connect(function()
+sprintSpeed = math.max(2,sprintSpeed-2)
+speedLabel.Text = "Speed: "..sprintSpeed
+if sprintEnabled then hum.WalkSpeed = sprintSpeed end
+end)
+sprintBtn.MouseButton1Click:Connect(function()
+sprintEnabled = not sprintEnabled
+if sprintEnabled then
+hum.WalkSpeed = sprintSpeed
+sprintBtn.Text = "Sprint: ON"
+sprintBtn.BackgroundColor3 = Color3.fromRGB(0,255,100)
+else
+hum.WalkSpeed = normalSpeed
+sprintBtn.Text = "Sprint: OFF"
+sprintBtn.BackgroundColor3 = Color3.fromRGB(0,170,255)
+end
+end)
+dashBtn.MouseButton1Click:Connect(function()
+if not isDashing then
+isDashing = true
+local old = hum.WalkSpeed
+hum.WalkSpeed = old * 2
+task.delay(0.4,function()
+if hum then hum.WalkSpeed = old end
+isDashing = false
+end)
+end
+end) 
+
+-- ========================================
+-- Lighting Category
+-- ========================================
+local lightFrame = addCategory("Lighting")
+local playerLight = Instance.new("PointLight")
+playerLight.Parent = hrp
+playerLight.Range = 10
+playerLight.Brightness = 2
+playerLight.Enabled = false
+playerLight.Color = Color3.new(1, 1, 1)
+playerLight.Shadows = false
+local light = Instance.new("TextLabel")
+light.Size = UDim2.new(0.5,0,0,30)
+light.Text = "Brightness: "..playerLight.Brightness
+light.BackgroundColor3 = Color3.fromRGB(40,40,40)
+light.TextColor3 = Color3.new(1,1,1)
+light.Parent = lightFrame 
+
+local minusBright = Instance.new("TextButton")
+minusBright.Size = UDim2.new(0.5,-2,0,30)
+minusBright.Position = UDim2.new(0,0,0,70)
+minusBright.Text = "-"
+minusBright.BackgroundColor3 = Color3.fromRGB(200,50,50)
+minusBright.TextColor3 = Color3.new(1,1,1)
+minusBright.Parent = lightFrame 
+
+local plusBright = Instance.new("TextButton")
+plusBright.Size = UDim2.new(0.5,-2,0,30)
+plusBright.Position = UDim2.new(0,0,0,35)
+plusBright.Text = "+"
+plusBright.BackgroundColor3 = Color3.fromRGB(50,200,50)
+plusBright.TextColor3 = Color3.new(1,1,1)
+plusBright.Parent = lightFrame 
+
+local light2 = Instance.new("TextLabel")
+light2.Size = UDim2.new(0.5,0,0,30)
+light2.Position = UDim2.new(0.5,2,0,0)
+light2.Text = "Range: "..playerLight.Range
+light2.BackgroundColor3 = Color3.fromRGB(40,40,40)
+light2.TextColor3 = Color3.new(1,1,1)
+light2.Parent = lightFrame 
+
+local minusBright2 = Instance.new("TextButton")
+minusBright2.Size = UDim2.new(0.5,-2,0,30)
+minusBright2.Position = UDim2.new(0.5,2,0,70)
+minusBright2.Text = "-"
+minusBright2.BackgroundColor3 = Color3.fromRGB(200,50,50)
+minusBright2.TextColor3 = Color3.new(1,1,1)
+minusBright2.Parent = lightFrame 
+
+local plusBright2 = Instance.new("TextButton")
+plusBright2.Size = UDim2.new(0.5,-2,0,30)
+plusBright2.Position = UDim2.new(0.5,2,0,35)
+plusBright2.Text = "+"
+plusBright2.BackgroundColor3 = Color3.fromRGB(50,200,50)
+plusBright2.TextColor3 = Color3.new(1,1,1)
+plusBright2.Parent = lightFrame 
+
+local lightEnabled = false
+local lightbtn = Instance.new("TextButton")
+lightbtn.Size = UDim2.new(1,0,0,30)
+lightbtn.Position = UDim2.new(0,0,0,105)
+lightbtn.Text = "Toggle Light: OFF"
+lightbtn.BackgroundColor3 = Color3.fromRGB(255,170,0)
+lightbtn.TextColor3 = Color3.new(1,1,1)
+lightbtn.Parent = lightFrame 
+
+-- Lighting Logic
+minusBright.MouseButton1Click:Connect(function()
+playerLight.Brightness = math.max(0, playerLight.Brightness - 1)
+light.Text = "Brightness: "..playerLight.Brightness
+end)
+plusBright.MouseButton1Click:Connect(function()
+playerLight.Brightness += 1
+light.Text = "Brightness: "..playerLight.Brightness
+end)
+minusBright2.MouseButton1Click:Connect(function()
+playerLight.Range = math.max(0, playerLight.Range - 1)
+light2.Text = "Range: "..playerLight.Range
+end)
+plusBright2.MouseButton1Click:Connect(function()
+playerLight.Range += 1
+light2.Text = "Range: "..playerLight.Range
+end)
+lightbtn.MouseButton1Click:Connect(function()
+lightEnabled = not lightEnabled
+playerLight.Enabled = lightEnabled
+if lightEnabled then
+lightbtn.Text = "Toggle Light: ON"
+else
+lightbtn.Text = "Toggle Light: OFF"
+end
+end) 
+
+-- ========================================
+-- Gravity Category
+-- ========================================
+local gravityFrame = addCategory("Gravity")
+local gravityLabel = Instance.new("TextLabel")
+gravityLabel.Size = UDim2.new(0.5,0,0,30)
+gravityLabel.Text = "Gravity: "..math.floor(workspace.Gravity)
+gravityLabel.BackgroundColor3 = Color3.fromRGB(40,40,40)
+gravityLabel.TextColor3 = Color3.new(1,1,1)
+gravityLabel.Parent = gravityFrame 
+
+local minusGravity = Instance.new("TextButton")
+minusGravity.Size = UDim2.new(0.5,-2,0,30)
+minusGravity.Position = UDim2.new(0,0,0,70)
+minusGravity.Text = "-"
+minusGravity.BackgroundColor3 = Color3.fromRGB(200,50,50)
+minusGravity.TextColor3 = Color3.new(1,1,1)
+minusGravity.Parent = gravityFrame 
+
+local plusGravity = Instance.new("TextButton")
+plusGravity.Size = UDim2.new(0.5,-2,0,30)
+plusGravity.Position = UDim2.new(0,0,0,35)
+plusGravity.Text = "+"
+plusGravity.BackgroundColor3 = Color3.fromRGB(50,200,50)
+plusGravity.TextColor3 = Color3.new(1,1,1)
+plusGravity.Parent = gravityFrame 
+
+local jumpLabel = Instance.new("TextLabel")
+jumpLabel.Size = UDim2.new(0.5,0,0,30)
+jumpLabel.Position = UDim2.new(0.5,2,0,0)
+jumpLabel.Text = "Jump: "..(hum.JumpPower or 0)
+jumpLabel.BackgroundColor3 = Color3.fromRGB(40,40,40)
+jumpLabel.TextColor3 = Color3.new(1,1,1)
+jumpLabel.Parent = gravityFrame 
+
+local minusJump = Instance.new("TextButton")
+minusJump.Size = UDim2.new(0.5,-2,0,30)
+minusJump.Position = UDim2.new(0.5,2,0,70)
+minusJump.Text = "-"
+minusJump.BackgroundColor3 = Color3.fromRGB(200,50,50)
+minusJump.TextColor3 = Color3.new(1,1,1)
+minusJump.Parent = gravityFrame 
+
+local plusJump = Instance.new("TextButton")
+plusJump.Size = UDim2.new(0.5,-2,0,30)
+plusJump.Position = UDim2.new(0.5,2,0,35)
+plusJump.Text = "+"
+plusJump.BackgroundColor3 = Color3.fromRGB(50,200,50)
+plusJump.TextColor3 = Color3.new(1,1,1)
+plusJump.Parent = gravityFrame 
+
+-- Logic
+minusGravity.MouseButton1Click:Connect(function()
+workspace.Gravity = math.max(0, workspace.Gravity - 10)
+gravityLabel.Text = "Gravity: "..math.floor(workspace.Gravity)
+end) 
+
+plusGravity.MouseButton1Click:Connect(function()
+workspace.Gravity = workspace.Gravity + 10
+gravityLabel.Text = "Gravity: "..math.floor(workspace.Gravity)
+end) 
+
+minusJump.MouseButton1Click:Connect(function()
+if hum then
+hum.JumpPower = math.max(0, hum.JumpPower - 5)
+jumpLabel.Text = "Jump: "..hum.JumpPower
+end
+end) 
+
+plusJump.MouseButton1Click:Connect(function()
+if hum then
+hum.JumpPower = hum.JumpPower + 5
+jumpLabel.Text = "Jump: "..hum.JumpPower
+end
+end) 
+
+-- ========================================
+-- Environment Category
+-- ========================================
+local envFrame = addCategory("Environment")
+local brightLabel = Instance.new("TextLabel")
+brightLabel.Size = UDim2.new(1,0,0,30)
+brightLabel.Text = "Brightness: "..Lighting.Brightness
+brightLabel.BackgroundColor3 = Color3.fromRGB(40,40,40)
+brightLabel.TextColor3 = Color3.new(1,1,1)
+brightLabel.Parent = envFrame 
+
+local minusBright = Instance.new("TextButton")
+minusBright.Size = UDim2.new(0.5,-2,0,30)
+minusBright.Position = UDim2.new(0,0,0,35)
+minusBright.Text = "-"
+minusBright.BackgroundColor3 = Color3.fromRGB(200,50,50)
+minusBright.TextColor3 = Color3.new(1,1,1)
+minusBright.Parent = envFrame 
+
+local plusBright = Instance.new("TextButton")
+plusBright.Size = UDim2.new(0.5,-2,0,30)
+plusBright.Position = UDim2.new(0.5,2,0,35)
+plusBright.Text = "+"
+plusBright.BackgroundColor3 = Color3.fromRGB(50,200,50)
+plusBright.TextColor3 = Color3.new(1,1,1)
+plusBright.Parent = envFrame 
+
+local morningBtn = Instance.new("TextButton")
+morningBtn.Size = UDim2.new(1,0,0,30)
+morningBtn.Position = UDim2.new(0,0,0,70)
+morningBtn.Text = "Set Morning"
+morningBtn.BackgroundColor3 = Color3.fromRGB(0,170,255)
+morningBtn.TextColor3 = Color3.new(1,1,1)
+morningBtn.Parent = envFrame 
+
+local fogEnabled = true
+local fogBtn = Instance.new("TextButton")
+fogBtn.Size = UDim2.new(1,0,0,30)
+fogBtn.Position = UDim2.new(0,0,0,105)
+fogBtn.Text = "Fog: ON"
+fogBtn.BackgroundColor3 = Color3.fromRGB(255,170,0)
+fogBtn.TextColor3 = Color3.new(1,1,1)
+fogBtn.Parent = envFrame 
+
+-- Environment Logic
+minusBright.MouseButton1Click:Connect(function()
+Lighting.Brightness = math.max(0, Lighting.Brightness - 1)
+brightLabel.Text = "Brightness: "..Lighting.Brightness
+end)
+plusBright.MouseButton1Click:Connect(function()
+Lighting.Brightness += 1
+brightLabel.Text = "Brightness: "..Lighting.Brightness
+end)
+morningBtn.MouseButton1Click:Connect(function()
+Lighting.TimeOfDay = "06:00:00"
+end)
+fogBtn.MouseButton1Click:Connect(function()
+fogEnabled = not fogEnabled
+if fogEnabled then
+Lighting.FogEnd = 100
+fogBtn.Text = "Fog: ON"
+else
+Lighting.FogEnd = 1000000
+fogBtn.Text = "Fog: OFF"
+end
+end) 
+
+--========================================
+-- Players Category
+--========================================
+local playersui = addCategory("Players")
+local espBtn = Instance.new("TextButton")
+espBtn.Size = UDim2.new(1,0,0,30)
+espBtn.Text = "ESP: OFF"
+espBtn.Position = UDim2.new(0,0,0,120)
+espBtn.BackgroundColor3 = Color3.fromRGB(255,0,0)
+espBtn.TextColor3 = Color3.new(1,1,1)
+espBtn.Parent = playersui 
+
+local espEnabled = false
+local function addESP(plr)
+if plr == player then return end
+if espEnabled then
+local char = plr.Character or plr.CharacterAdded:Wait()
+local highlight = Instance.new("Highlight")
+highlight.FillTransparency = 1
+highlight.OutlineColor = Color3.fromRGB(0,255,0)
+highlight.Parent = char 
+
+-- Add BillboardGui for the username
+local head = char:FindFirstChild("Head")
+if head then
+local billboard = Instance.new("BillboardGui")
+billboard.Name = "NameTag"
+billboard.AlwaysOnTop = true
+billboard.Size = UDim2.new(0, 100, 0, 25)
+billboard.StudsOffset = Vector3.new(0, 2.5, 0)
+billboard.Parent = head 
+
+local nameLabel = Instance.new("TextLabel")
+nameLabel.Size = UDim2.new(1, 0, 1, 0)
+nameLabel.BackgroundTransparency = 1
+nameLabel.Text = plr.DisplayName .. " (" .. plr.Name .. ")"
+nameLabel.TextColor3 = Color3.fromRGB(0, 255, 0)
+nameLabel.TextStrokeTransparency = 0.5
+nameLabel.TextScaled = true
+nameLabel.Font = Enum.Font.GothamBold
+nameLabel.Parent = billboard
+end
+end
+end 
+
+espBtn.MouseButton1Click:Connect(function()
+espEnabled = not espEnabled
+if espEnabled then
+espBtn.Text = "ESP: ON"
+espBtn.BackgroundColor3 = Color3.fromRGB(0,255,0)
+for _,plr in pairs(Players:GetPlayers()) do addESP(plr) end
+Players.PlayerAdded:Connect(addESP)
+else
+espBtn.Text = "ESP: OFF"
+espBtn.BackgroundColor3 = Color3.fromRGB(255,0,0)
+for _,plr in pairs(Players:GetPlayers()) do
+if plr.Character and plr.Character:FindFirstChild("Highlight") and plr.Character.Head:FindFirstChild("NameTag") then
+plr.Character.Highlight:Destroy()
+plr.Character.Head.NameTag:Destroy()
+end
+end
+end
+end) 
+
+Players.PlayerAdded:Connect(function(plr)
+plr.CharacterAdded:Connect(function(c)
+if espEnabled then
+addESP(plr)
+end
+end)
+end) 
+
+local cps = 5
+local autoClickEnabled = false
+local currentTool = nil 
+
+local cpsLabel = Instance.new("TextLabel")
+cpsLabel.Size = UDim2.new(1,0,0,30)
+cpsLabel.Text = "CPS: "..cps
+cpsLabel.BackgroundColor3 = Color3.fromRGB(40,40,40)
+cpsLabel.TextColor3 = Color3.new(1,1,1)
+cpsLabel.Parent = playersui 
+
+local minusCPS = Instance.new("TextButton")
+minusCPS.Size = UDim2.new(0.5,-2,0,30)
+minusCPS.Position = UDim2.new(0,0,0,35)
+minusCPS.Text = "-"
+minusCPS.BackgroundColor3 = Color3.fromRGB(200,50,50)
+minusCPS.TextColor3 = Color3.new(1,1,1)
+minusCPS.Parent = playersui 
+
+local plusCPS = Instance.new("TextButton")
+plusCPS.Size = UDim2.new(0.5,-2,0,30)
+plusCPS.Position = UDim2.new(0.5,2,0,35)
+plusCPS.Text = "+"
+plusCPS.BackgroundColor3 = Color3.fromRGB(50,200,50)
+plusCPS.TextColor3 = Color3.new(1,1,1)
+plusCPS.Parent = playersui 
+
+local toggleBtn = Instance.new("TextButton")
+toggleBtn.Size = UDim2.new(1,0,0,40)
+toggleBtn.Position = UDim2.new(0,0,0,75)
+toggleBtn.Text = "AutoClick: OFF"
+toggleBtn.BackgroundColor3 = Color3.fromRGB(255,0,0)
+toggleBtn.TextColor3 = Color3.new(1,1,1)
+toggleBtn.Parent = playersui 
+
+-- Logic
+plusCPS.MouseButton1Click:Connect(function()
+cps = math.min(100, cps + 1)
+cpsLabel.Text = "CPS: "..cps
+end) 
+
+minusCPS.MouseButton1Click:Connect(function()
+cps = math.max(1, cps - 1)
+cpsLabel.Text = "CPS: "..cps
+end) 
+
+toggleBtn.MouseButton1Click:Connect(function()
+autoClickEnabled = not autoClickEnabled
+if autoClickEnabled then
+toggleBtn.Text = "AutoClick: ON"
+toggleBtn.BackgroundColor3 = Color3.fromRGB(0,255,0)
+else
+toggleBtn.Text = "AutoClick: OFF"
+toggleBtn.BackgroundColor3 = Color3.fromRGB(255,0,0)
+end
+end) 
+
+-- Track currently equipped tool
+local function setupCharacter(char)
+local hum = char:WaitForChild("Humanoid") 
+
+-- Track when a tool is equipped
+char.ChildAdded:Connect(function(obj)
+if obj:IsA("Tool") then
+currentTool = obj
+end
+end) 
+
+-- Track when a tool is unequipped
+char.ChildRemoved:Connect(function(obj)
+if obj == currentTool then
+currentTool = nil
+end
+end) 
+
+-- If already holding a tool when loaded
+for _, tool in ipairs(char:GetChildren()) do
+if tool:IsA("Tool") then
+currentTool = tool
+break
+end
+end
+end 
+
+if player.Character then
+setupCharacter(player.Character)
+end
+player.CharacterAdded:Connect(setupCharacter) 
+
+task.spawn(function()
+while task.wait() do
+if autoClickEnabled and currentTool then
+pcall(function()
+currentTool:Activate()
+end)
+task.wait(1/cps)
+end
+end
+end) 
+
+--========================================
+-- Category Switch
+--========================================
+local current = 0
+for _,cat in ipairs(categories) do cat.frame.Visible = false end
+mainFrame.Visible = false 
+
+local switchBtn = Instance.new("TextButton")
+switchBtn.Size = UDim2.new(0, 40, 0, 40)
+switchBtn.Position = UDim2.new(0, 10, 0, 10)
+switchBtn.Text = "♻️"
+switchBtn.TextScaled = true
+switchBtn.BackgroundTransparency = 0.3
+switchBtn.Parent = gui 
+
+local categoryLabel = Instance.new("TextLabel")
+categoryLabel.Size = UDim2.new(0, 120, 0, 40)
+categoryLabel.Position = UDim2.new(0, 55, 0, 10)
+categoryLabel.BackgroundTransparency = 0.3
+categoryLabel.TextXAlignment = Enum.TextXAlignment.Left
+categoryLabel.TextScaled = true
+categoryLabel.TextColor3 = Color3.new(1,1,1)
+categoryLabel.Text = ""
+categoryLabel.Parent = gui 
+
+local function updateCategoryLabel()
+if current == 0 then
+categoryLabel.Text = ""
+categoryLabel.Visible = false
+mainFrame.Visible = false
+else
+categoryLabel.Text = categories[current].name
+categoryLabel.Visible = true
+mainFrame.Visible = true
+end
+end 
+
+switchBtn.Mous
